@@ -1,5 +1,5 @@
 // Bump this version string whenever you change the app to force an update.
-const CACHE = 'cashup-v1';
+const CACHE = 'cashup-v2';
 const ASSETS = [
   './',
   './index.html',
