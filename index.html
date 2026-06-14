@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cash Up</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0e0e0e">
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Syne:wght@700;800&display=swap');
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0e0e0e;
+    --surface: #171717;
+    --border: #2a2a2a;
+    --accent: #c8a84b;
+    --accent-dim: #7a6429;
+    --text: #e8e4d8;
+    --muted: #666;
+    --note-bg: #1d1a12;
+    --coin-bg: #141414;
+    --green: #4caf7d;
+    --red: #e05c5c;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Mono', ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+    min-height: 100vh;
+    padding: 2rem 1rem 4rem;
+  }
+
+  header {
+    text-align: center;
+    margin-bottom: 3rem;
+  }
+
+  header h1 {
+    font-family: 'Syne', system-ui, sans-serif;
+    font-size: clamp(2.5rem, 8vw, 4.5rem);
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    color: var(--accent);
+    line-height: 1;
+  }
+
+  header p {
+    color: var(--muted);
+    font-size: 0.78rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    margin-top: 0.5rem;
+  }
+
+  .container {
+    max-width: 560px;
+    margin: 0 auto;
+  }
+
+  .section-label {
+    font-family: 'Syne', system-ui, sans-serif;
+    font-size: 0.65rem;
+    letter-spacing: 0.25em;
+    text-transform: uppercase;
+    color: var(--accent-dim);
+    margin-bottom: 0.75rem;
+    padding-left: 0.25rem;
+  }
+
+  .denomination-group {
+    margin-bottom: 2.5rem;
+  }
+
+  .denom-row {
+    display: grid;
+    grid-template-columns: 90px 1fr 110px;
+    align-items: center;
+    gap: 1rem;
+    padding: 0.75rem 1rem;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    margin-bottom: 0.4rem;
+    transition: border-color 0.15s;
+  }
+
+  .denom-row:hover { border-color: var(--accent-dim); }
+  .denom-row.notes { background: var(--note-bg); }
+  .denom-row.coins { background: var(--coin-bg); }
+
+  .denom-label {
+    font-family: 'Syne', system-ui, sans-serif;
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: var(--accent);
+  }
+
+  .qty-control {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .qty-btn {
+    width: 28px;
+    height: 28px;
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--text);
+    font-size: 1.1rem;
+    cursor: pointer;
+    border-radius: 4px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background 0.1s, border-color 0.1s;
+    flex-shrink: 0;
+    line-height: 1;
+  }
+
+  .qty-btn:hover { background: var(--border); border-color: var(--accent-dim); }
+  .qty-btn:active { background: var(--accent-dim); }
+
+  .qty-input {
+    background: transparent;
+    border: none;
+    border-bottom: 1px solid var(--border);
+    color: var(--text);
+    font-family: 'DM Mono', monospace;
+    font-size: 1rem;
+    width: 60px;
+    text-align: center;
+    padding: 0.2rem 0;
+    outline: none;
+    transition: border-color 0.15s;
+  }
+
+  .qty-input:focus { border-bottom-color: var(--accent); }
+  .qty-input::-webkit-inner-spin-button,
+  .qty-input::-webkit-outer-spin-button { -webkit-appearance: none; }
+
+  .denom-subtotal {
+    text-align: right;
+    font-size: 0.95rem;
+    color: var(--muted);
+    transition: color 0.2s;
+  }
+
+  .denom-subtotal.active { color: var(--text); }
+
+  /* Total panel */
+  .total-panel {
+    border: 1px solid var(--accent-dim);
+    border-radius: 8px;
+    padding: 1.5rem;
+    background: #120f08;
+    position: sticky;
+    bottom: 1.5rem;
+    margin-top: 1rem;
+  }
+
+  .total-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+  }
+
+  .total-item label {
+    display: block;
+    font-size: 0.6rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 0.3rem;
+  }
+
+  .total-item .amount {
+    font-family: 'Syne', system-ui, sans-serif;
+    font-size: 1.4rem;
+    font-weight: 700;
+    color: var(--accent);
+  }
+
+  .total-item .amount.notes-total { color: #7eb8d4; }
+  .total-item .amount.coins-total { color: #b89a6e; }
+
+  .grand-total-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    border-top: 1px solid var(--border);
+    padding-top: 1rem;
+  }
+
+  .grand-label {
+    font-family: 'Syne', system-ui, sans-serif;
+    font-size: 0.75rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  .grand-amount {
+    font-family: 'Syne', system-ui, sans-serif;
+    font-size: 2.2rem;
+    font-weight: 800;
+    color: var(--accent);
+    letter-spacing: -0.02em;
+  }
+
+  .actions {
+    display: flex;
+    gap: 0.75rem;
+    margin-top: 1.5rem;
+    margin-bottom: 2.5rem;
+  }
+
+  .btn {
+    flex: 1;
+    padding: 0.7rem 1rem;
+    border-radius: 6px;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.8rem;
+    letter-spacing: 0.05em;
+    cursor: pointer;
+    border: 1px solid var(--border);
+    transition: all 0.15s;
+  }
+
+  .btn-clear {
+    background: transparent;
+    color: var(--muted);
+  }
+
+  .btn-clear:hover { border-color: var(--red); color: var(--red); }
+
+  .btn-copy {
+    background: var(--accent);
+    color: #0e0e0e;
+    border-color: var(--accent);
+    font-weight: 500;
+  }
+
+  .btn-copy:hover { background: #d4b55a; }
+
+  .copy-confirm {
+    display: none;
+    text-align: center;
+    font-size: 0.75rem;
+    color: var(--green);
+    letter-spacing: 0.1em;
+    margin-top: 0.5rem;
+  }
+
+  .copy-confirm.show { display: block; }
+
+  /* Breakdown preview */
+  .breakdown {
+    margin-bottom: 2.5rem;
+  }
+
+  .breakdown-list {
+    display: none;
+    flex-direction: column;
+    gap: 0.3rem;
+  }
+
+  .breakdown-list.has-items { display: flex; }
+
+  .breakdown-row {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.8rem;
+    padding: 0.3rem 0;
+    border-bottom: 1px solid #1e1e1e;
+    color: var(--muted);
+  }
+
+  .breakdown-row span:last-child { color: var(--text); }
+
+  @media (max-width: 400px) {
+    .denom-row { grid-template-columns: 75px 1fr 95px; gap: 0.5rem; }
+    .total-grid { grid-template-columns: 1fr 1fr; }
+    .total-item:last-child { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Cash Up</h1>
+  <p>UK denominations · excl. 1p &amp; 2p</p>
+</header>
+
+<div class="container">
+
+  <div class="actions">
+    <button class="btn btn-clear" onclick="clearAll()">Clear all</button>
+    <button class="btn btn-copy" onclick="copyBreakdown()">Copy breakdown</button>
+  </div>
+  <div class="copy-confirm" id="copyConfirm">✓ Copied to clipboard</div>
+
+  <div class="denomination-group">
+    <div class="section-label">Notes</div>
+    <div id="noteRows"></div>
+  </div>
+
+  <div class="denomination-group">
+    <div class="section-label">Coins</div>
+    <div id="coinRows"></div>
+  </div>
+
+  <div class="breakdown denomination-group">
+    <div class="section-label">Active denominations</div>
+    <div class="breakdown-list" id="breakdownList"></div>
+  </div>
+
+  <div class="total-panel">
+    <div class="total-grid">
+      <div class="total-item">
+        <label>Notes</label>
+        <div class="amount notes-total" id="notesTotal">£0.00</div>
+      </div>
+      <div class="total-item">
+        <label>Coins</label>
+        <div class="amount coins-total" id="coinsTotal">£0.00</div>
+      </div>
+      <div class="total-item">
+        <label>Count</label>
+        <div class="amount" id="pieceCount" style="color:var(--muted);font-size:1.2rem">0</div>
+      </div>
+    </div>
+    <div class="grand-total-row">
+      <span class="grand-label">Total</span>
+      <span class="grand-amount" id="grandTotal">£0.00</span>
+    </div>
+  </div>
+
+</div>
+
+<script>
+const NOTES = [
+  { label: '£50',  value: 5000 },
+  { label: '£20',  value: 2000 },
+  { label: '£10',  value: 1000 },
+  { label: '£5',   value:  500 },
+];
+
+const COINS = [
+  { label: '£2',   value:  200 },
+  { label: '£1',   value:  100 },
+  { label: '50p',  value:   50 },
+  { label: '20p',  value:   20 },
+  { label: '10p',  value:   10 },
+  { label: '5p',   value:    5 },
+];
+
+const quantities = {};
+
+function fmt(pence) {
+  return '£' + (pence / 100).toFixed(2);
+}
+
+function buildRow(denom, type) {
+  const id = 'qty_' + denom.label.replace(/[^a-z0-9]/gi, '');
+  quantities[id] = 0;
+
+  const row = document.createElement('div');
+  row.className = `denom-row ${type}`;
+  row.innerHTML = `
+    <span class="denom-label">${denom.label}</span>
+    <div class="qty-control">
+      <button class="qty-btn" onclick="adjust('${id}', ${denom.value}, -1)">−</button>
+      <input
+        class="qty-input"
+        id="${id}"
+        type="number"
+        min="0"
+        value="0"
+        oninput="onInput('${id}', ${denom.value}, this)"
+      />
+      <button class="qty-btn" onclick="adjust('${id}', ${denom.value}, 1)">+</button>
+    </div>
+    <div class="denom-subtotal" id="sub_${id}">£0.00</div>
+  `;
+  return row;
+}
+
+function adjust(id, value, delta) {
+  const input = document.getElementById(id);
+  const newVal = Math.max(0, (parseInt(input.value) || 0) + delta);
+  input.value = newVal;
+  quantities[id] = newVal;
+  update();
+}
+
+function onInput(id, value, el) {
+  const v = Math.max(0, parseInt(el.value) || 0);
+  el.value = v;
+  quantities[id] = v;
+  update();
+}
+
+function update() {
+  let notesTotal = 0, coinsTotal = 0, pieces = 0;
+
+  const breakdownItems = [];
+
+  [...NOTES, ...COINS].forEach((denom, i) => {
+    const isNote = i < NOTES.length;
+    const id = 'qty_' + denom.label.replace(/[^a-z0-9]/gi, '');
+    const qty = quantities[id] || 0;
+    const subtotal = qty * denom.value;
+    const subEl = document.getElementById('sub_' + id);
+
+    if (subEl) {
+      subEl.textContent = fmt(subtotal);
+      subEl.classList.toggle('active', qty > 0);
+    }
+
+    if (isNote) notesTotal += subtotal;
+    else coinsTotal += subtotal;
+    pieces += qty;
+
+    if (qty > 0) {
+      breakdownItems.push({ label: denom.label, qty, subtotal });
+    }
+  });
+
+  document.getElementById('notesTotal').textContent = fmt(notesTotal);
+  document.getElementById('coinsTotal').textContent = fmt(coinsTotal);
+  document.getElementById('grandTotal').textContent = fmt(notesTotal + coinsTotal);
+  document.getElementById('pieceCount').textContent = pieces;
+
+  const bl = document.getElementById('breakdownList');
+  bl.innerHTML = '';
+  if (breakdownItems.length) {
+    bl.classList.add('has-items');
+    breakdownItems.forEach(item => {
+      const r = document.createElement('div');
+      r.className = 'breakdown-row';
+      r.innerHTML = `<span>${item.qty} × ${item.label}</span><span>${fmt(item.subtotal)}</span>`;
+      bl.appendChild(r);
+    });
+  } else {
+    bl.classList.remove('has-items');
+  }
+}
+
+function clearAll() {
+  Object.keys(quantities).forEach(id => {
+    quantities[id] = 0;
+    const el = document.getElementById(id);
+    if (el) el.value = 0;
+  });
+  update();
+}
+
+function copyBreakdown() {
+  const lines = ['UK Cash Up Summary', '─'.repeat(26)];
+  let notesTotal = 0, coinsTotal = 0;
+
+  NOTES.forEach(denom => {
+    const id = 'qty_' + denom.label.replace(/[^a-z0-9]/gi, '');
+    const qty = quantities[id] || 0;
+    if (qty > 0) {
+      const sub = qty * denom.value;
+      notesTotal += sub;
+      lines.push(`${denom.label.padEnd(6)} × ${String(qty).padStart(4)}  = ${fmt(sub)}`);
+    }
+  });
+
+  if (notesTotal > 0) lines.push(`${'Notes subtotal:'.padEnd(18)} ${fmt(notesTotal)}`);
+
+  const coinLine = lines.length;
+  COINS.forEach(denom => {
+    const id = 'qty_' + denom.label.replace(/[^a-z0-9]/gi, '');
+    const qty = quantities[id] || 0;
+    if (qty > 0) {
+      const sub = qty * denom.value;
+      coinsTotal += sub;
+      lines.push(`${denom.label.padEnd(6)} × ${String(qty).padStart(4)}  = ${fmt(sub)}`);
+    }
+  });
+
+  if (coinsTotal > 0) lines.push(`${'Coins subtotal:'.padEnd(18)} ${fmt(coinsTotal)}`);
+  lines.push('─'.repeat(26));
+  lines.push(`${'TOTAL:'.padEnd(18)} ${fmt(notesTotal + coinsTotal)}`);
+
+  navigator.clipboard.writeText(lines.join('\n')).then(() => {
+    const c = document.getElementById('copyConfirm');
+    c.classList.add('show');
+    setTimeout(() => c.classList.remove('show'), 2500);
+  });
+}
+
+// Init
+NOTES.forEach(d => document.getElementById('noteRows').appendChild(buildRow(d, 'notes')));
+COINS.forEach(d => document.getElementById('coinRows').appendChild(buildRow(d, 'coins')));
+update();
+
+// Register service worker for offline use (silently no-ops on file:// or unsupported browsers)
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+  });
+}
+</script>
+</body>
+</html>
